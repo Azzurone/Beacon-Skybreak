@@ -16,11 +16,6 @@ import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Alters the vanilla cloud mesh while CloudRenderer builds it.
- * Only client-side cloud geometry is affected; world blocks and server data
- * are never changed.
- */
 @Mixin(CloudRenderer.class)
 public abstract class CloudRendererMixin {
     private static final double CELL_SIZE = 12.0;
@@ -28,19 +23,39 @@ public abstract class CloudRendererMixin {
     private static final double MAX_RADIUS = 20.0;
     private static final double DISTANCE_SCALE = 0.025;
     private static final long CACHE_INTERVAL_MS = 500L;
+    private static final double CLOUD_SCROLL_PER_TICK = 0.030000001;
 
     private static List<BeaconColumn> beaconSkybreak$columns = List.of();
     private static List<BeaconColumn> beaconSkybreak$previousColumns;
     private static long beaconSkybreak$lastScan;
     private static Object beaconSkybreak$lastLevel;
 
+    // Mirrors the camera-relative origin written into vanilla's CloudInfo UBO.
+    private static double beaconSkybreak$cameraX;
+    private static double beaconSkybreak$cameraZ;
+    private static double beaconSkybreak$xInCell;
+    private static double beaconSkybreak$zInCell;
+
     @Shadow
     public abstract void markForRebuild();
 
-    /**
-     * Cloud meshes are cached by vanilla. Refresh beacon data after the normal
-     * prepare pass and request a rebuild only when the set of active beams changes.
-     */
+    @Inject(method = "prepare(ILnet/minecraft/client/CloudStatus;FILnet/minecraft/world/phys/Vec3;JF)V", at = @At("HEAD"), require = 1)
+    private void beaconSkybreak$captureCloudGrid(int color, @Coerce Object cloudStatus,
+            float bottomY, int range, Vec3 cameraPosition, long gameTime, float partialTicks,
+            CallbackInfo ci) {
+        beaconSkybreak$cameraX = cameraPosition.x;
+        beaconSkybreak$cameraZ = cameraPosition.z;
+
+        // Vanilla's scroll period is textureWidth * 400 ticks. Modulo 400
+        // preserves the position within a 12-block cell for any texture width.
+        double cloudScroll = ((gameTime % 400L) + partialTicks) * CLOUD_SCROLL_PER_TICK;
+        double cloudX = cameraPosition.x + cloudScroll;
+        double cloudZ = cameraPosition.z + 3.9600000381469727;
+
+        beaconSkybreak$xInCell = cloudX - Math.floor(cloudX / CELL_SIZE) * CELL_SIZE;
+        beaconSkybreak$zInCell = cloudZ - Math.floor(cloudZ / CELL_SIZE) * CELL_SIZE;
+    }
+
     @Inject(method = "prepare(ILnet/minecraft/client/CloudStatus;FILnet/minecraft/world/phys/Vec3;JF)V", at = @At("TAIL"), require = 1)
     private void beaconSkybreak$refreshBeforeCloudBuild(int color, @Coerce Object cloudStatus,
             float bottomY, int range, Vec3 cameraPosition, long gameTime, float partialTicks,
@@ -52,35 +67,32 @@ public abstract class CloudRendererMixin {
             beaconSkybreak$columns = List.of();
             return;
         }
-
         if (beaconSkybreak$refreshColumns(client, bottomY)) {
             markForRebuild();
         }
     }
 
-    /**
-     * This hook runs while vanilla is generating its real cloud mesh.
-     * Remove only cloud cells whose 12x12 footprint intersects the beam opening.
-     */
     @Inject(method = "tryBuildCell", at = @At("HEAD"), cancellable = true, require = 1)
     private void beaconSkybreak$cutVanillaCloudCells(@Coerce Object relativePos,
-            ByteBuffer faceBuffer, int cellX, int cellZ, boolean extrude,
+            ByteBuffer faceBuffer, int centerCellX, int centerCellZ, boolean extrude,
             int relativeCellX, int textureWidth, int relativeCellZ,
             int textureHeight, long[] cells, CallbackInfo ci) {
         if (beaconSkybreak$columns.isEmpty()) return;
 
-        // cellX/cellZ are the camera-centred world cell coordinates.
-        // relativeCellX/Z are texture-array indices, so centre them around that origin.
-        double worldCellX = cellX + relativeCellX - textureWidth / 2.0;
-        double worldCellZ = cellZ + relativeCellZ - textureHeight / 2.0;
-        double cellMinX = worldCellX * CELL_SIZE;
+        // centerCellX/Z wrap texture lookup. Geometry itself is positioned by
+        // relativeCellX/Z * 12 plus the camera-relative CloudInfo offset.
+        double cellMinX = beaconSkybreak$cameraX + relativeCellX * CELL_SIZE
+                - beaconSkybreak$xInCell;
+        double cellMinZ = beaconSkybreak$cameraZ + relativeCellZ * CELL_SIZE
+                - beaconSkybreak$zInCell;
         double cellMaxX = cellMinX + CELL_SIZE;
-        double cellMinZ = worldCellZ * CELL_SIZE;
         double cellMaxZ = cellMinZ + CELL_SIZE;
 
         for (BeaconColumn column : beaconSkybreak$columns) {
-            double dx = column.x - Math.max(cellMinX, Math.min(column.x, cellMaxX));
-            double dz = column.z - Math.max(cellMinZ, Math.min(column.z, cellMaxZ));
+            double nearestX = Math.max(cellMinX, Math.min(column.x, cellMaxX));
+            double nearestZ = Math.max(cellMinZ, Math.min(column.z, cellMaxZ));
+            double dx = column.x - nearestX;
+            double dz = column.z - nearestZ;
             double radius = beaconSkybreak$radius(column.y, column.cloudY);
             if (dx * dx + dz * dz <= radius * radius) {
                 ci.cancel();
@@ -94,9 +106,6 @@ public abstract class CloudRendererMixin {
         return Math.min(MAX_RADIUS, BASE_RADIUS + verticalDistance * DISTANCE_SCALE);
     }
 
-    /**
-     * @return true if the active-beacon list changed and the vanilla mesh is stale.
-     */
     private static boolean beaconSkybreak$refreshColumns(Minecraft client, double cloudY) {
         long now = System.currentTimeMillis();
         if (beaconSkybreak$lastLevel == client.level
@@ -120,7 +129,6 @@ public abstract class CloudRendererMixin {
             for (int chunkZ = minChunkZ; chunkZ <= maxChunkZ; chunkZ++) {
                 var chunk = client.level.getChunkSource().getChunkNow(chunkX, chunkZ);
                 if (chunk == null) continue;
-
                 for (var blockEntity : chunk.getBlockEntities().values()) {
                     if (blockEntity instanceof BeaconBlockEntity beacon
                             && !beacon.getBeamSections().isEmpty()) {
