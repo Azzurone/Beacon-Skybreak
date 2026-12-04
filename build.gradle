@@ -8,13 +8,21 @@ group = project.maven_group
 
 base { archivesName = project.archives_base_name }
 
-
-repositories { maven { url = 'https://maven.fabricmc.net/' }; mavenCentral() }
+repositories {
+    maven { url = 'https://maven.fabricmc.net/' }
+    maven { url = 'https://api.modrinth.com/maven' }
+    mavenCentral()
+}
 
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
-    implementation "net.fabricmc:fabric-loader:${project.loader_version}"
-    implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+
+    // Bundle Better Clouds and YACL inside Beacon Skybreak so players do not
+    // need to install either mod separately. Better Clouds remains MPL-2.0.
+    modImplementation include("maven.modrinth:5srFLIaK:TgYkWqbC")
+    modImplementation include("maven.modrinth:1eAoo2KR:s9SjoFu1")
 }
 
 loom { }
