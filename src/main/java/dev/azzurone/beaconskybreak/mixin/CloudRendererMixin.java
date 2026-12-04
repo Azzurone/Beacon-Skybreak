@@ -3,7 +3,7 @@ package dev.azzurone.beaconskybreak.mixin;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.CloudRenderer;
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.level.block.entity.BeaconBlockEntity;
+import dev.azzurone.beaconskybreak.BeaconScanner;
 import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -13,7 +13,6 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.nio.ByteBuffer;
-import java.util.ArrayList;
 import java.util.List;
 
 @Mixin(CloudRenderer.class)
@@ -25,8 +24,8 @@ public abstract class CloudRendererMixin {
     private static final long CACHE_INTERVAL_MS = 500L;
     private static final double CLOUD_SCROLL_PER_TICK = 0.030000001;
 
-    private static List<BeaconColumn> beaconSkybreak$columns = List.of();
-    private static List<BeaconColumn> beaconSkybreak$previousColumns;
+    private static List<BeaconScanner.BeaconColumn> beaconSkybreak$columns = List.of();
+    private static List<BeaconScanner.BeaconColumn> beaconSkybreak$previousColumns;
     private static long beaconSkybreak$lastScan;
     private static Object beaconSkybreak$lastLevel;
 
@@ -88,12 +87,12 @@ public abstract class CloudRendererMixin {
         double cellMaxX = cellMinX + CELL_SIZE;
         double cellMaxZ = cellMinZ + CELL_SIZE;
 
-        for (BeaconColumn column : beaconSkybreak$columns) {
-            double nearestX = Math.max(cellMinX, Math.min(column.x, cellMaxX));
-            double nearestZ = Math.max(cellMinZ, Math.min(column.z, cellMaxZ));
-            double dx = column.x - nearestX;
-            double dz = column.z - nearestZ;
-            double radius = beaconSkybreak$radius(column.y, column.cloudY);
+        for (BeaconScanner.BeaconColumn column : beaconSkybreak$columns) {
+            double nearestX = Math.max(cellMinX, Math.min(column.x(), cellMaxX));
+            double nearestZ = Math.max(cellMinZ, Math.min(column.z(), cellMaxZ));
+            double dx = column.x() - nearestX;
+            double dz = column.z() - nearestZ;
+            double radius = beaconSkybreak$radius(column.y(), beaconSkybreak$cloudY);
             if (dx * dx + dz * dz <= radius * radius) {
                 ci.cancel();
                 return;
@@ -106,6 +105,8 @@ public abstract class CloudRendererMixin {
         return Math.min(MAX_RADIUS, BASE_RADIUS + verticalDistance * DISTANCE_SCALE);
     }
 
+    private static double beaconSkybreak$cloudY;
+
     private static boolean beaconSkybreak$refreshColumns(Minecraft client, double cloudY) {
         long now = System.currentTimeMillis();
         if (beaconSkybreak$lastLevel == client.level
@@ -117,35 +118,16 @@ public abstract class CloudRendererMixin {
         beaconSkybreak$lastLevel = client.level;
         beaconSkybreak$lastScan = now;
 
-        List<BeaconColumn> found = new ArrayList<>();
         int view = Math.max(8, client.options.renderDistance().get() * 16);
         BlockPos playerPos = client.player.blockPosition();
-        int minChunkX = Math.floorDiv(playerPos.getX() - view, 16);
-        int maxChunkX = Math.floorDiv(playerPos.getX() + view, 16);
-        int minChunkZ = Math.floorDiv(playerPos.getZ() - view, 16);
-        int maxChunkZ = Math.floorDiv(playerPos.getZ() + view, 16);
+        List<BeaconScanner.BeaconColumn> found =
+                BeaconScanner.findActiveBeacons(client.level, playerPos, view);
+        beaconSkybreak$cloudY = cloudY;
 
-        for (int chunkX = minChunkX; chunkX <= maxChunkX; chunkX++) {
-            for (int chunkZ = minChunkZ; chunkZ <= maxChunkZ; chunkZ++) {
-                var chunk = client.level.getChunkSource().getChunkNow(chunkX, chunkZ);
-                if (chunk == null) continue;
-                for (var blockEntity : chunk.getBlockEntities().values()) {
-                    if (blockEntity instanceof BeaconBlockEntity beacon
-                            && !beacon.getBeamSections().isEmpty()) {
-                        BlockPos pos = beacon.getBlockPos();
-                        found.add(new BeaconColumn(
-                                pos.getX() + 0.5, pos.getZ() + 0.5, pos.getY(), cloudY));
-                    }
-                }
-            }
-        }
-
-        List<BeaconColumn> updated = List.copyOf(found);
+        List<BeaconScanner.BeaconColumn> updated = List.copyOf(found);
         boolean changed = levelChanged || !updated.equals(beaconSkybreak$previousColumns);
         beaconSkybreak$columns = updated;
         beaconSkybreak$previousColumns = updated;
         return changed;
     }
-
-    private record BeaconColumn(double x, double z, double y, double cloudY) { }
 }
