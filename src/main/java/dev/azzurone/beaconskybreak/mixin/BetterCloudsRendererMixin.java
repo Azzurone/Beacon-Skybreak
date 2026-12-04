@@ -41,7 +41,7 @@ public abstract class BetterCloudsRendererMixin {
                     target = "Lcom/qendolin/betterclouds/generator/ChunkedGenerator$Point;y()F",
                     remap = false
             ),
-            require = 0,
+            require = 1,
             remap = false
     )
     private float beaconSkybreak$maskCloudInstances(@Coerce Object point) {
@@ -63,8 +63,8 @@ public abstract class BetterCloudsRendererMixin {
 
             double originX = beaconSkybreak$invokeDouble(generator, "renderOriginX", cameraX);
             double originZ = beaconSkybreak$invokeDouble(generator, "renderOriginZ", cameraZ);
-            double worldX = beaconSkybreak$readFloat(point, "x") + originX;
-            double worldZ = beaconSkybreak$readFloat(point, "z") + originZ;
+            double worldX = beaconSkybreak$readFloat(point, "x") + originX + cameraX;
+            double worldZ = beaconSkybreak$readFloat(point, "z") + originZ + cameraZ;
             double cloudY = beaconSkybreak$invokeNoArgDouble(this, "getCloudHeight");
 
             for (BeaconScanner.BeaconColumn beacon : beacons) {
