@@ -1,10 +1,12 @@
 package dev.azzurone.beaconskybreak;
 
+import dev.azzurone.beaconskybreak.render.SkybreakCloudRenderer;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 
 public final class BeaconSkybreakClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
-        // All behaviour is implemented in the client cloud-renderer mixin.
+        ClientLifecycleEvents.CLIENT_STOPPING.register(client -> SkybreakCloudRenderer.close());
     }
 }
