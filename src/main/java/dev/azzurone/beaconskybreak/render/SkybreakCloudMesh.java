@@ -11,7 +11,7 @@ import java.util.List;
  */
 public final class SkybreakCloudMesh {
     private static final int CELL = 16;
-    private static final int CELLS_FROM_CAMERA = 24;
+    private static final int CELLS_FROM_CAMERA = 20;
     private static final double BASE_HOLE_RADIUS = 80.0;
     private static final double MAX_HOLE_RADIUS = 192.0;
     private static final double RADIUS_PER_BLOCK = 0.18;
@@ -49,8 +49,9 @@ public final class SkybreakCloudMesh {
                 for (int layer = 0; layer < 2; layer++) {
                     double sampleX = x + (layer == 0 ? 0.0 : 37.0);
                     double sampleZ = z + (layer == 0 ? 0.0 : -29.0);
-                    double density = density(sampleX + 0.10 * noise(sampleX / 95.0, sampleZ / 95.0, 0xA71L),
-                            sampleZ + 0.10 * noise(sampleX / 95.0, sampleZ / 95.0, 0xB31L));
+                    double warpX = (noise(sampleX / 145.0, sampleZ / 145.0, 0xA71L) - 0.5) * 42.0;
+                    double warpZ = (noise(sampleX / 145.0, sampleZ / 145.0, 0xB31L) - 0.5) * 42.0;
+                    double density = density(sampleX + warpX, sampleZ + warpZ);
                     if (density <= DENSITY_THRESHOLD) continue;
 
                     double centerCloudY = cloudY + (layer == 0 ? -3.0 : 3.0);
@@ -59,8 +60,8 @@ public final class SkybreakCloudMesh {
                     occupied[layer][ix][iz] = true;
                     double coverage = clamp((density - DENSITY_THRESHOLD) / 0.22, 0.0, 1.0);
                     double distance = Math.sqrt(square(x + CELL * 0.5 - cameraX) + square(z + CELL * 0.5 - cameraZ));
-                    double distanceFade = 1.0 - smoothstep(280.0, 390.0, distance);
-                    alpha[layer][ix][iz] = (float) ((0.62 + coverage * 0.24) * distanceFade);
+                    double distanceFade = 1.0 - smoothstep(225.0, 315.0, distance);
+                    alpha[layer][ix][iz] = (float) ((0.46 + coverage * 0.34) * distanceFade);
                     double bulge = (noise(sampleX / 58.0, sampleZ / 58.0, 0xC10DL) - 0.5) * 2.4;
                     topY[layer][ix][iz] = (float) (centerCloudY + bulge);
                 }
