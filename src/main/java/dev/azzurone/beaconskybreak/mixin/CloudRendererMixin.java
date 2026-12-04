@@ -41,7 +41,7 @@ public abstract class CloudRendererMixin {
      * Cloud meshes are cached by vanilla. Refresh beacon data after the normal
      * prepare pass and request a rebuild only when the set of active beams changes.
      */
-    @Inject(method = "prepare(ILnet/minecraft/client/renderer/CloudStatus;FILnet/minecraft/world/phys/Vec3;JF)V", at = @At("TAIL"), require = 1)
+    @Inject(method = "prepare(ILnet/minecraft/client/CloudStatus;FILnet/minecraft/world/phys/Vec3;JF)V", at = @At("TAIL"), require = 1)
     private void beaconSkybreak$refreshBeforeCloudBuild(int color, @Coerce Object cloudStatus,
             float bottomY, int range, Vec3 cameraPosition, long gameTime, float partialTicks,
             CallbackInfo ci) {
