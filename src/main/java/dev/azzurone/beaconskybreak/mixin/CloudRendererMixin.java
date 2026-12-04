@@ -28,7 +28,7 @@ public abstract class CloudRendererMixin {
     private static long beaconSkybreak$lastScan;
     private static Object beaconSkybreak$lastLevel;
 
-    @Inject(method = "tryBuildCell", at = @At("HEAD"), cancellable = true, require = 0)
+    @Inject(method = "tryBuildCell", at = @At("HEAD"), cancellable = true, require = 1)
     private void beaconSkybreak$cutCloudCells(@Coerce Object relativePos, java.nio.ByteBuffer faceBuffer,
             int cellX, int cellZ, boolean extrude, int relativeCellX,
             int textureWidth, int relativeCellZ, int textureHeight, long[] cells,
@@ -38,8 +38,9 @@ public abstract class CloudRendererMixin {
 
         beaconSkybreak$refreshColumns(client);
         double viewY = client.player.getY();
-        double cellCenterX = (cellX + 0.5) * CELL_SIZE;
-        double cellCenterZ = (cellZ + 0.5) * CELL_SIZE;
+        // CloudRenderer supplies absolute cloud-grid cell coordinates; each cell is 12 blocks wide.
+        double cellCenterX = cellX * CELL_SIZE + CELL_SIZE * 0.5;
+        double cellCenterZ = cellZ * CELL_SIZE + CELL_SIZE * 0.5;
 
         for (BeaconColumn column : beaconSkybreak$columns) {
             double dx = cellCenterX - column.x;
