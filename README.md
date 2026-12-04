@@ -1,17 +1,17 @@
 # Beacon Skybreak
 
-A client-side Fabric mod for Minecraft 26.3 that replaces the vanilla cloud surface near active beacons with a procedural, animated cloud field containing real geometry openings around beacon beams.
+A client-side Fabric mod for Minecraft 26.3 that cuts dynamic openings into the vanilla cloud geometry around active beacon beams.
 
 ## Current implementation
 - Detects loaded, active beacons with complete beacon pyramids.
-- Generates a world-anchored, drifting cloud field from procedural noise (no static cloud PNG).
-- Builds volumetric, shaded cloud cells instead of a flat cloud sheet.
-- Removes cloud cells around each active beam to create a geometry cutout.
-- Opening radius starts at 80 blocks, expands with vertical distance, and is capped at 192 blocks.
-- Does not require Better Clouds. YACL is not required by the current build.
+- Removes vanilla cloud mesh cells inside a circular opening around each active beam.
+- Opening radius starts at 80 blocks, expands with cloud height above the beacon, and is capped at 192 blocks.
+- Uses Minecraft's own cloud texture, cloud animation, cloud tint, lighting, fog, and render pipeline.
+- Does not require Better Clouds or YACL.
+- Does not change blocks, beacon behaviour, or server state.
+
+## Shader-pack approach
+The mod edits the vanilla cloud mesh before it is uploaded, rather than drawing a separate cloud renderer. This preserves the normal vanilla cloud render path and gives shader packs a much better chance of continuing to render the clouds. Compatibility with individual shader packs still needs in-game verification.
 
 ## Build
 Targets Minecraft 26.3, Fabric Loader, Fabric API, and Java 25. GitHub Actions builds the mod with Gradle.
-
-## Compatibility status
-Shader-pack compatibility is not yet verified. The current renderer is a standalone foundation and is not a full port of Better Clouds' renderer or shader pipeline.
