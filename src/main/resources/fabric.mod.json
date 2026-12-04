@@ -9,6 +9,7 @@
   "environment": "client",
   "entrypoints": { "client": ["dev.azzurone.beaconskybreak.BeaconSkybreakClient"] },
   "mixins": ["beacon_skybreak.mixins.json"],
+  "suggests": { "betterclouds": "*" },
   "depends": {
     "fabricloader": ">=0.19.5",
     "minecraft": "26.3",
