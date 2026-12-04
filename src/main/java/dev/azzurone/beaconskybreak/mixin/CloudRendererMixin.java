@@ -37,14 +37,14 @@ public abstract class CloudRendererMixin {
         if (client.level == null || client.player == null) return;
 
         beaconSkybreak$refreshColumns(client);
-        double cloudY = client.level.getMaxBuildHeight();
+        double viewY = client.player.getY();
         double cellCenterX = (cellX + 0.5) * CELL_SIZE;
         double cellCenterZ = (cellZ + 0.5) * CELL_SIZE;
 
         for (BeaconColumn column : beaconSkybreak$columns) {
             double dx = cellCenterX - column.x;
             double dz = cellCenterZ - column.z;
-            double radius = Math.min(MAX_RADIUS, BASE_RADIUS + Math.max(0.0, cloudY - column.y) * 0.035);
+            double radius = Math.min(MAX_RADIUS, BASE_RADIUS + Math.max(0.0, viewY - column.y) * 0.035);
             if (dx * dx + dz * dz <= radius * radius) {
                 ci.cancel();
                 return;
