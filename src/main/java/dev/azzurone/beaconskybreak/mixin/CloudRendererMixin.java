@@ -37,7 +37,7 @@ public abstract class CloudRendererMixin {
         if (client.level == null || client.player == null) return;
 
         beaconSkybreak$refreshColumns(client);
-        double cloudY = client.level.getCloudsHeight();
+        double cloudY = client.level.getMaxBuildHeight();
         double cellCenterX = (cellX + 0.5) * CELL_SIZE;
         double cellCenterZ = (cellZ + 0.5) * CELL_SIZE;
 
