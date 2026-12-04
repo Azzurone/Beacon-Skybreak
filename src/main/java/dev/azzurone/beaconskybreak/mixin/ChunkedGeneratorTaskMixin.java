@@ -22,7 +22,8 @@ public abstract class ChunkedGeneratorTaskMixin {
             value = "INVOKE",
             target = "Lcom/qendolin/betterclouds/generator/ChunkedGenerator$SamplePoints;points()Lit/unimi/dsi/fastutil/objects/ObjectArrayList;"
         ),
-        require = 2
+        // Better Clouds 1.15.1+26.3 invokes SamplePoints.points() exactly once in Task.run().
+        require = 1
     )
     private ObjectArrayList<AABB> beaconSkybreak$filterCloudPoints(@Coerce Object samplePoints) {
         ObjectArrayList<AABB> original = ((SamplePointsAccessor) samplePoints).beaconSkybreak$points();
