@@ -4,6 +4,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.CloudRenderer;
 import net.minecraft.core.BlockPos;
 import dev.azzurone.beaconskybreak.BeaconScanner;
+import dev.azzurone.beaconskybreak.BeaconSkybreakState;
+import net.fabricmc.loader.api.FabricLoader;
 import dev.azzurone.beaconskybreak.render.SkybreakCloudMesh;
 import dev.azzurone.beaconskybreak.render.SkybreakCloudRenderer;
 import com.mojang.renderpearl.api.commands.RenderPass;
@@ -44,6 +46,7 @@ public abstract class CloudRendererMixin {
     private void beaconSkybreak$captureCloudGrid(int color, @Coerce Object cloudStatus,
             float bottomY, int range, Vec3 cameraPosition, long gameTime, float partialTicks,
             CallbackInfo ci) {
+        BeaconSkybreakState.captureCamera(cameraPosition, bottomY);
         beaconSkybreak$cameraX = cameraPosition.x;
         beaconSkybreak$cameraZ = cameraPosition.z;
 
@@ -77,6 +80,10 @@ public abstract class CloudRendererMixin {
     private void beaconSkybreak$prepareCustomClouds(int color, @Coerce Object cloudStatus,
             float bottomY, int range, Vec3 cameraPosition, long gameTime, float partialTicks,
             CallbackInfo ci) {
+        if (FabricLoader.getInstance().isModLoaded("betterclouds")) {
+            SkybreakCloudRenderer.prepare(new float[0], cameraPosition);
+            return;
+        }
         if (beaconSkybreak$columns.isEmpty()) {
             SkybreakCloudRenderer.prepare(new float[0], cameraPosition);
             return;
@@ -90,6 +97,7 @@ public abstract class CloudRendererMixin {
             at = @At("HEAD"), cancellable = true, require = 1)
     private void beaconSkybreak$renderReplacementClouds(@Coerce Object cloudStatus, RenderPass pass,
             CallbackInfo ci) {
+        if (FabricLoader.getInstance().isModLoaded("betterclouds")) return;
         if (beaconSkybreak$columns.isEmpty()) return;
         SkybreakCloudRenderer.render(pass);
         ci.cancel();
