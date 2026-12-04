@@ -20,7 +20,7 @@ dependencies {
     implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 
     // Compile against Better Clouds' public generator API; keep the runtime copy nested.
-    modImplementation "maven.modrinth:5srFLIaK:TgYkWqbC"
+    compileOnly "maven.modrinth:5srFLIaK:TgYkWqbC"
 
     // Package both client mods as nested jars so no separate installation is needed.
     include "maven.modrinth:5srFLIaK:TgYkWqbC"
