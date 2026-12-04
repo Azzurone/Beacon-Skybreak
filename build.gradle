@@ -8,13 +8,23 @@ group = project.maven_group
 
 base { archivesName = project.archives_base_name }
 
-
-repositories { maven { url = 'https://maven.fabricmc.net/' }; mavenCentral() }
+repositories {
+    maven { url = 'https://maven.fabricmc.net/' }
+    maven { url = 'https://api.modrinth.com/maven' }
+    mavenCentral()
+}
 
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
     implementation "net.fabricmc:fabric-loader:${project.loader_version}"
     implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+
+    // Compile against Better Clouds' public generator API; keep the runtime copy nested.
+    compileOnly "maven.modrinth:5srFLIaK:TgYkWqbC"
+
+    // Package both client mods as nested jars so no separate installation is needed.
+    include "maven.modrinth:5srFLIaK:TgYkWqbC"
+    include "maven.modrinth:1eAoo2KR:s9SjoFu1"
 }
 
 loom { }

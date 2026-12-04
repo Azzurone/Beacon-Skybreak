@@ -1,18 +1,30 @@
 package dev.azzurone.beaconskybreak;
 
-import net.minecraft.world.phys.Vec3;
+import java.util.List;
 
-/** Shared camera coordinates captured before vanilla cloud mesh extraction. */
+/** Thread-safe snapshot shared by Better Clouds' render and generation threads. */
 public final class BeaconSkybreakState {
     private BeaconSkybreakState() {}
 
-    public static volatile double cameraX;
-    public static volatile double cameraZ;
-    public static volatile double vanillaCloudY;
+    public static volatile List<BeaconScanner.BeaconColumn> activeBeacons = List.of();
+    public static volatile double cloudBaseY;
+    private static long lastScanTick = Long.MIN_VALUE;
 
-    public static void captureCamera(Vec3 camera, double cloudY) {
-        cameraX = camera.x;
-        cameraZ = camera.z;
-        vanillaCloudY = cloudY;
+    public static synchronized boolean shouldScan(long gameTime) {
+        if (lastScanTick != Long.MIN_VALUE && gameTime >= lastScanTick
+                && gameTime - lastScanTick < 10) {
+            return false;
+        }
+        lastScanTick = gameTime;
+        return true;
+    }
+
+    /** Returns true only when the active beacon set changed. */
+    public static boolean update(List<BeaconScanner.BeaconColumn> beacons, double cloudY) {
+        List<BeaconScanner.BeaconColumn> snapshot = List.copyOf(beacons);
+        boolean changed = !activeBeacons.equals(snapshot);
+        activeBeacons = snapshot;
+        cloudBaseY = cloudY;
+        return changed;
     }
 }
