@@ -4,6 +4,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.CloudRenderer;
 import net.minecraft.core.BlockPos;
 import dev.azzurone.beaconskybreak.BeaconScanner;
+import dev.azzurone.beaconskybreak.render.SkybreakCloudMesh;
+import dev.azzurone.beaconskybreak.render.SkybreakCloudRenderer;
+import com.mojang.renderpearl.api.commands.RenderPass;
 import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -12,7 +15,6 @@ import org.spongepowered.asm.mixin.injection.Coerce;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-import java.nio.ByteBuffer;
 import java.util.List;
 
 @Mixin(CloudRenderer.class)
@@ -71,33 +73,26 @@ public abstract class CloudRendererMixin {
         }
     }
 
-    @Inject(method = "tryBuildCell", at = @At("HEAD"), cancellable = true, require = 1)
-    private void beaconSkybreak$cutVanillaCloudCells(@Coerce Object relativePos,
-            ByteBuffer faceBuffer, int centerCellX, int centerCellZ, boolean extrude,
-            int relativeCellX, int textureWidth, int relativeCellZ,
-            int textureHeight, long[] cells, CallbackInfo ci) {
-        if (beaconSkybreak$columns.isEmpty()) return;
-
-        // centerCellX/Z wrap texture lookup. Geometry itself is positioned by
-        // relativeCellX/Z * 12 plus the camera-relative CloudInfo offset.
-        double cellMinX = beaconSkybreak$cameraX + relativeCellX * CELL_SIZE
-                - beaconSkybreak$xInCell;
-        double cellMinZ = beaconSkybreak$cameraZ + relativeCellZ * CELL_SIZE
-                - beaconSkybreak$zInCell;
-        double cellMaxX = cellMinX + CELL_SIZE;
-        double cellMaxZ = cellMinZ + CELL_SIZE;
-
-        for (BeaconScanner.BeaconColumn column : beaconSkybreak$columns) {
-            double nearestX = Math.max(cellMinX, Math.min(column.x(), cellMaxX));
-            double nearestZ = Math.max(cellMinZ, Math.min(column.z(), cellMaxZ));
-            double dx = column.x() - nearestX;
-            double dz = column.z() - nearestZ;
-            double radius = beaconSkybreak$radius(column.y(), beaconSkybreak$cloudY);
-            if (dx * dx + dz * dz <= radius * radius) {
-                ci.cancel();
-                return;
-            }
+    @Inject(method = "prepare(ILnet/minecraft/client/CloudStatus;FILnet/minecraft/world/phys/Vec3;JF)V", at = @At("TAIL"), require = 1)
+    private void beaconSkybreak$prepareCustomClouds(int color, @Coerce Object cloudStatus,
+            float bottomY, int range, Vec3 cameraPosition, long gameTime, float partialTicks,
+            CallbackInfo ci) {
+        if (beaconSkybreak$columns.isEmpty()) {
+            SkybreakCloudRenderer.prepare(new float[0], cameraPosition);
+            return;
         }
+        float[] mesh = SkybreakCloudMesh.build(cameraPosition.x, cameraPosition.z, bottomY,
+                beaconSkybreak$columns);
+        SkybreakCloudRenderer.prepare(mesh, cameraPosition);
+    }
+
+    @Inject(method = "render(Lnet/minecraft/client/CloudStatus;Lcom/mojang/renderpearl/api/commands/RenderPass;)V",
+            at = @At("HEAD"), cancellable = true, require = 1)
+    private void beaconSkybreak$renderReplacementClouds(@Coerce Object cloudStatus, RenderPass pass,
+            CallbackInfo ci) {
+        if (beaconSkybreak$columns.isEmpty()) return;
+        SkybreakCloudRenderer.render(pass);
+        ci.cancel();
     }
 
     private static double beaconSkybreak$radius(double beaconY, double cloudY) {
