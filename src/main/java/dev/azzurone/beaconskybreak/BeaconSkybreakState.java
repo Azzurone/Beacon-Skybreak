@@ -2,7 +2,7 @@ package dev.azzurone.beaconskybreak;
 
 import net.minecraft.world.phys.Vec3;
 
-/** Shared camera coordinates used by optional cloud-renderer integrations. */
+/** Shared camera coordinates captured before vanilla cloud mesh extraction. */
 public final class BeaconSkybreakState {
     private BeaconSkybreakState() {}
 
