@@ -122,7 +122,7 @@ public abstract class CloudRendererMixin {
                             && !beacon.getBeamSections().isEmpty()) {
                         BlockPos pos = beacon.getBlockPos();
                         found.add(new BeaconColumn(
-                                pos.getX() + 0.5, pos.getY(), cloudY));
+                                pos.getX() + 0.5, pos.getZ() + 0.5, pos.getY(), cloudY));
                     }
                 }
             }
@@ -135,5 +135,5 @@ public abstract class CloudRendererMixin {
         return changed;
     }
 
-    private record BeaconColumn(double x, double y, double cloudY) { }
+    private record BeaconColumn(double x, double z, double y, double cloudY) { }
 }
