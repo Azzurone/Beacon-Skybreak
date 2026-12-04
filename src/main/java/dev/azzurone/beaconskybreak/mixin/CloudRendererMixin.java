@@ -57,7 +57,7 @@ public abstract class CloudRendererMixin {
         }
 
         double animationTime = gameTime + partialTicks;
-        float[] mesh = SkybreakCloudMesh.build(cameraPosition.x, cameraPosition.z, bottomY,
+        float[] mesh = SkybreakCloudMesh.build(color, cameraPosition.x, cameraPosition.z, bottomY,
                 beaconSkybreak$columns, animationTime);
         SkybreakCloudRenderer.prepare(mesh, cameraPosition);
     }
