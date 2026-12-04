@@ -5,8 +5,8 @@ import net.minecraft.client.renderer.CloudRenderer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.entity.BeaconBlockEntity;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Coerce;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
@@ -29,7 +29,7 @@ public abstract class CloudRendererMixin {
     private static Object beaconSkybreak$lastLevel;
 
     @Inject(method = "tryBuildCell", at = @At("HEAD"), cancellable = true, require = 0)
-    private void beaconSkybreak$cutCloudCells(Object relativePos, java.nio.ByteBuffer faceBuffer,
+    private void beaconSkybreak$cutCloudCells(@Coerce Object relativePos, java.nio.ByteBuffer faceBuffer,
             int cellX, int cellZ, boolean extrude, int relativeCellX,
             int textureWidth, int relativeCellZ, int textureHeight, long[] cells,
             CallbackInfo ci) {
