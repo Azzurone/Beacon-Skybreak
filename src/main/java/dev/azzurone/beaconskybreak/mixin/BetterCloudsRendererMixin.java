@@ -65,7 +65,7 @@ public abstract class BetterCloudsRendererMixin {
             double originZ = beaconSkybreak$invokeDouble(generator, "renderOriginZ", cameraZ);
             double worldX = beaconSkybreak$readFloat(point, "x") + originX;
             double worldZ = beaconSkybreak$readFloat(point, "z") + originZ;
-            double cloudY = beaconSkybreak$invokeDouble(this, "getCloudHeight");
+            double cloudY = beaconSkybreak$invokeNoArgDouble(this, "getCloudHeight");
 
             for (BeaconScanner.BeaconColumn beacon : beacons) {
                 double verticalDistance = Math.max(0.0, cloudY - beacon.y());
@@ -99,6 +99,14 @@ public abstract class BetterCloudsRendererMixin {
     private static float beaconSkybreak$readFloat(Object target, String name) {
         try {
             return ((Number) target.getClass().getMethod(name).invoke(target)).floatValue();
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static double beaconSkybreak$invokeNoArgDouble(Object target, String name) {
+        try {
+            return ((Number) target.getClass().getMethod(name).invoke(target)).doubleValue();
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException(e);
         }
