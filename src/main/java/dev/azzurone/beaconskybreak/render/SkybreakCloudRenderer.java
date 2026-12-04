@@ -15,8 +15,9 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
 
-/** Renderpearl-backed renderer for the replacement cloud surface. */
+/** Renderpearl-backed renderer for the volumetric replacement cloud field. */
 public final class SkybreakCloudRenderer {
+    private static final int STRIDE = 7;
     private static final RenderPipeline PIPELINE = RenderPipelines.register(
             RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET)
                     .withLocation(Identifier.fromNamespaceAndPath("beacon_skybreak", "pipeline/clouds"))
@@ -32,18 +33,18 @@ public final class SkybreakCloudRenderer {
 
     private SkybreakCloudRenderer() {}
 
-    public static void prepare(float[] positions, Vec3 camera) {
+    public static void prepare(float[] vertices, Vec3 camera) {
         draw = null;
-        if (positions.length < 9) return;
+        if (vertices.length < STRIDE * 3) return;
         var format = PIPELINE.getVertexFormatBinding(0);
         if (format == null) return;
         draw = BUFFER.appendDraw(format, PrimitiveTopology.TRIANGLES, null);
         Matrix4f cameraRelative = new Matrix4f().translation(
                 (float) -camera.x, (float) -camera.y, (float) -camera.z);
         VertexConsumer consumer = BUFFER.getVertexBuilder(draw);
-        for (int i = 0; i + 2 < positions.length; i += 3) {
-            consumer.addVertex(cameraRelative, positions[i], positions[i + 1], positions[i + 2])
-                    .setColor(0.96f, 0.98f, 1.0f, 0.78f);
+        for (int i = 0; i + STRIDE - 1 < vertices.length; i += STRIDE) {
+            consumer.addVertex(cameraRelative, vertices[i], vertices[i + 1], vertices[i + 2])
+                    .setColor(vertices[i + 3], vertices[i + 4], vertices[i + 5], vertices[i + 6]);
         }
         BUFFER.upload();
     }
@@ -54,7 +55,7 @@ public final class SkybreakCloudRenderer {
         if (info == null) return;
         GpuBufferSlice transforms = RenderSystem.getDynamicUniforms().writeTransform(
                 RenderSystem.getModelViewMatrixCopy(), COLOR, MODEL_OFFSET, TEXTURE_MATRIX);
-        pass.pushDebugGroup(() -> "Beacon Skybreak custom clouds");
+        pass.pushDebugGroup(() -> "Beacon Skybreak volumetric clouds");
         pass.setPipeline(RenderSystem.getCompiledPipeline(PIPELINE));
         RenderSystem.bindDefaultUniforms(pass);
         pass.setUniform("DynamicTransforms", transforms);
