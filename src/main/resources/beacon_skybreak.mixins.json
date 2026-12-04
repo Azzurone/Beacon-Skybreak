@@ -2,6 +2,10 @@
   "required": true,
   "package": "dev.azzurone.beaconskybreak.mixin",
   "compatibilityLevel": "JAVA_25",
-  "client": ["CloudRendererMixin"],
+  "client": [
+    "BetterCloudsRendererMixin",
+    "ChunkedGeneratorTaskMixin",
+    "SamplePointsAccessor"
+  ],
   "injectors": { "defaultRequire": 1 }
 }
