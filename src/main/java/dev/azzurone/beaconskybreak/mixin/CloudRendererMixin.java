@@ -69,9 +69,12 @@ public abstract class CloudRendererMixin {
             int textureHeight, long[] cells, CallbackInfo ci) {
         if (beaconSkybreak$columns.isEmpty()) return;
 
-        double cellMinX = cellX * CELL_SIZE;
+        // cellX/cellZ identify the camera-centred cloud grid origin.
+        // relativeCellX/relativeCellZ identify this individual cell within that grid.
+        // Convert the combined grid coordinate into world-space block coordinates.
+        double cellMinX = (cellX + relativeCellX) * CELL_SIZE;
         double cellMaxX = cellMinX + CELL_SIZE;
-        double cellMinZ = cellZ * CELL_SIZE;
+        double cellMinZ = (cellZ + relativeCellZ) * CELL_SIZE;
         double cellMaxZ = cellMinZ + CELL_SIZE;
 
         for (BeaconColumn column : beaconSkybreak$columns) {
