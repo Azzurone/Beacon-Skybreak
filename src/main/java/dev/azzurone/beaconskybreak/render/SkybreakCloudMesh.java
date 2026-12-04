@@ -23,8 +23,12 @@ public final class SkybreakCloudMesh {
     /**
      * Interleaved position + RGBA vertices. Only exposed cloud surfaces are emitted.
      */
-    public static float[] build(double cameraX, double cameraZ, double cloudY,
+    public static float[] build(int cloudColor, double cameraX, double cameraZ, double cloudY,
                                 List<BeaconScanner.BeaconColumn> beacons, double animationTime) {
+        float colorR = ((cloudColor >>> 16) & 255) / 255.0f;
+        float colorG = ((cloudColor >>> 8) & 255) / 255.0f;
+        float colorB = (cloudColor & 255) / 255.0f;
+        float colorAlpha = ((cloudColor >>> 24) & 255) / 255.0f;
         int side = CELLS_FROM_CAMERA * 2 + 1;
         int centerX = (int) Math.floor(cameraX / CELL);
         int centerZ = (int) Math.floor(cameraZ / CELL);
@@ -85,17 +89,17 @@ public final class SkybreakCloudMesh {
                     float y01 = cornerHeight(cloudY, layer, x0, z1, animationTime);
 
                     // Top surface. Shared world-space noise makes adjacent tiles join smoothly.
-                    quad(out, x0,y00,z0, x0,y01,z1, x1,y11,z1, x1,y10,z0, 0.98f, a);
+                    quad(out, x0,y00,z0, x0,y01,z1, x1,y11,z1, x1,y10,z0, 0.98f, a * colorAlpha, colorR, colorG, colorB);
 
                     // Only emit exposed side walls; never generate internal cube faces.
                     if (ix == 0 || !occupied[layer][ix - 1][iz])
-                        quad(out, x0,y00,z0, x0,y00-CLOUD_THICKNESS,z0, x0,y01-CLOUD_THICKNESS,z1, x0,y01,z1, 0.76f, a * 0.82f);
+                        quad(out, x0,y00,z0, x0,y00-CLOUD_THICKNESS,z0, x0,y01-CLOUD_THICKNESS,z1, x0,y01,z1, 0.76f, a * 0.82f * colorAlpha, colorR, colorG, colorB);
                     if (ix == side - 1 || !occupied[layer][ix + 1][iz])
-                        quad(out, x1,y10,z0, x1,y11,z1, x1,y11-CLOUD_THICKNESS,z1, x1,y10-CLOUD_THICKNESS,z0, 0.78f, a * 0.82f);
+                        quad(out, x1,y10,z0, x1,y11,z1, x1,y11-CLOUD_THICKNESS,z1, x1,y10-CLOUD_THICKNESS,z0, 0.78f, a * 0.82f * colorAlpha, colorR, colorG, colorB);
                     if (iz == 0 || !occupied[layer][ix][iz - 1])
-                        quad(out, x0,y00,z0, x1,y10,z0, x1,y10-CLOUD_THICKNESS,z0, x0,y00-CLOUD_THICKNESS,z0, 0.72f, a * 0.78f);
+                        quad(out, x0,y00,z0, x1,y10,z0, x1,y10-CLOUD_THICKNESS,z0, x0,y00-CLOUD_THICKNESS,z0, 0.72f, a * 0.78f * colorAlpha, colorR, colorG, colorB);
                     if (iz == side - 1 || !occupied[layer][ix][iz + 1])
-                        quad(out, x0,y01,z1, x0,y01-CLOUD_THICKNESS,z1, x1,y11-CLOUD_THICKNESS,z1, x1,y11,z1, 0.80f, a * 0.78f);
+                        quad(out, x0,y01,z1, x0,y01-CLOUD_THICKNESS,z1, x1,y11-CLOUD_THICKNESS,z1, x1,y11,z1, 0.80f, a * 0.78f * colorAlpha, colorR, colorG, colorB);
                 }
             }
         }
@@ -158,14 +162,14 @@ public final class SkybreakCloudMesh {
     private static void quad(FloatBuilder out,
                              float ax,float ay,float az, float bx,float by,float bz,
                              float cx,float cy,float cz, float dx,float dy,float dz,
-                             float shade, float alpha) {
-        vertex(out,ax,ay,az,shade,alpha); vertex(out,bx,by,bz,shade,alpha); vertex(out,cx,cy,cz,shade,alpha);
-        vertex(out,ax,ay,az,shade,alpha); vertex(out,cx,cy,cz,shade,alpha); vertex(out,dx,dy,dz,shade,alpha);
+                             float shade, float alpha, float red, float green, float blue) {
+        vertex(out,ax,ay,az,shade,alpha,red,green,blue); vertex(out,bx,by,bz,shade,alpha,red,green,blue); vertex(out,cx,cy,cz,shade,alpha,red,green,blue);
+        vertex(out,ax,ay,az,shade,alpha,red,green,blue); vertex(out,cx,cy,cz,shade,alpha,red,green,blue); vertex(out,dx,dy,dz,shade,alpha,red,green,blue);
     }
 
-    private static void vertex(FloatBuilder out, float x,float y,float z,float shade,float alpha) {
+    private static void vertex(FloatBuilder out, float x,float y,float z,float shade,float alpha,float red,float green,float blue) {
         out.add(x); out.add(y); out.add(z);
-        out.add(0.96f * shade); out.add(0.98f * shade); out.add(1.0f * shade); out.add(alpha);
+        out.add(red * shade); out.add(green * shade); out.add(blue * shade); out.add(alpha);
     }
 
     private static final class FloatBuilder {
