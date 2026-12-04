@@ -3,7 +3,7 @@
   "id": "beacon_skybreak",
   "version": "${version}",
   "name": "Beacon Skybreak",
-  "description": "Generates an animated standalone cloud layer with dynamic openings around active beacon beams.",
+  "description": "Cuts dynamic openings into vanilla cloud geometry around active beacon beams.",
   "authors": ["Azzurone"],
   "license": "All-Rights-Reserved",
   "environment": "client",
