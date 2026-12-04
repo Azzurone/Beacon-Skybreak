@@ -1,6 +1,7 @@
 package dev.azzurone.beaconskybreak.render;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.renderpearl.api.commands.RenderPass;
@@ -15,13 +16,15 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
 
-/** Renderpearl-backed renderer for the volumetric replacement cloud field. */
+/** Standalone translucent cloud-surface renderer. */
 public final class SkybreakCloudRenderer {
     private static final int STRIDE = 7;
     private static final RenderPipeline PIPELINE = RenderPipelines.register(
             RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET)
                     .withLocation(Identifier.fromNamespaceAndPath("beacon_skybreak", "pipeline/clouds"))
+                    .withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR)
                     .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
+                    .withCull(false)
                     .build()
     );
     private static final StagedVertexBuffer BUFFER =
@@ -36,9 +39,7 @@ public final class SkybreakCloudRenderer {
     public static void prepare(float[] vertices, Vec3 camera) {
         draw = null;
         if (vertices.length < STRIDE * 3) return;
-        var format = PIPELINE.getVertexFormatBinding(0);
-        if (format == null) return;
-        draw = BUFFER.appendDraw(format, PrimitiveTopology.TRIANGLES, null);
+        draw = BUFFER.appendDraw(DefaultVertexFormat.POSITION_COLOR, PrimitiveTopology.TRIANGLES, null);
         Matrix4f cameraRelative = new Matrix4f().translation(
                 (float) -camera.x, (float) -camera.y, (float) -camera.z);
         VertexConsumer consumer = BUFFER.getVertexBuilder(draw);
