@@ -53,7 +53,7 @@ public abstract class CloudRendererMixin {
             return;
         }
 
-        if (beaconSkybreak$refreshColumns(client) && beaconSkybreak$previousColumns != null) {
+        if (beaconSkybreak$refreshColumns(client, bottomY)) {
             markForRebuild();
         }
     }
@@ -93,7 +93,7 @@ public abstract class CloudRendererMixin {
     /**
      * @return true if the active-beacon list changed and the vanilla mesh is stale.
      */
-    private static boolean beaconSkybreak$refreshColumns(Minecraft client) {
+    private static boolean beaconSkybreak$refreshColumns(Minecraft client, double cloudY) {
         long now = System.currentTimeMillis();
         if (beaconSkybreak$lastLevel == client.level
                 && now - beaconSkybreak$lastScan < CACHE_INTERVAL_MS) {
@@ -111,7 +111,6 @@ public abstract class CloudRendererMixin {
         int maxChunkX = Math.floorDiv(playerPos.getX() + view, 16);
         int minChunkZ = Math.floorDiv(playerPos.getZ() - view, 16);
         int maxChunkZ = Math.floorDiv(playerPos.getZ() + view, 16);
-        double cloudY = client.level.getCloudsHeight();
 
         for (int chunkX = minChunkX; chunkX <= maxChunkX; chunkX++) {
             for (int chunkZ = minChunkZ; chunkZ <= maxChunkZ; chunkZ++) {
