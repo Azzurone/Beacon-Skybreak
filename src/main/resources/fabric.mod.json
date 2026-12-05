@@ -3,16 +3,19 @@
   "id": "beacon_skybreak",
   "version": "${version}",
   "name": "Beacon Skybreak",
-  "description": "Cuts dynamic openings into vanilla cloud geometry around active beacon beams.",
+  "description": "Creates a large, smooth opening through BSL volumetric clouds above active beacons using Iris shader integration. The opening grows with cloud height and is capped at a 192-block radius.",
   "authors": ["Azzurone"],
   "license": "All-Rights-Reserved",
   "environment": "client",
-  "entrypoints": { "client": ["dev.azzurone.beaconskybreak.BeaconSkybreakClient"] },
+  "entrypoints": {
+    "client": ["dev.azzurone.beaconskybreak.BeaconSkybreakClient"]
+  },
   "mixins": ["beacon_skybreak.mixins.json"],
   "depends": {
     "fabricloader": ">=0.19.5",
     "minecraft": "26.3",
     "java": ">=25",
-    "fabric-api": "*"
+    "fabric-api": "*",
+    "iris": ">=1.11.7"
   }
 }
