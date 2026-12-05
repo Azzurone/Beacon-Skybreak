@@ -1,5 +1,8 @@
 package dev.azzurone.beaconskybreak;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 /**
  * Runtime source patch for the BSL 10 cloud library.
  *
@@ -8,6 +11,10 @@ package dev.azzurone.beaconskybreak;
  * other shader packs and unrelated programs are returned untouched.
  */
 public final class BeaconSkybreakShaderPatch {
+    private static final Logger LOGGER = LoggerFactory.getLogger("Beacon Skybreak");
+    private static volatile boolean loggedApplied;
+    private static volatile boolean loggedMismatch;
+
     private static final String UNIFORMS_AND_MASK = """
             uniform vec4 skybreakBeaconData[32];
             uniform int skybreakBeaconCount;
@@ -42,13 +49,20 @@ public final class BeaconSkybreakShaderPatch {
     private BeaconSkybreakShaderPatch() {}
 
     public static String patch(String source) {
-        if (source == null
-                || !source.contains(CLOUD_LIBRARY_ANCHOR)
-                || !source.contains("vec4 DrawCloudVolumetric(")
+        if (source == null || !source.contains("vec4 DrawCloudVolumetric(")) {
+            return source;
+        }
+        if (source.contains("SkybreakBeaconCloudDensity(")) {
+            return source;
+        }
+        if (!source.contains(CLOUD_LIBRARY_ANCHOR)
                 || !source.contains("vec4 DrawCloudSkybox(")
                 || !source.contains(SKYBOX_SAMPLE)
-                || !source.contains(VOLUMETRIC_SAMPLE)
-                || source.contains("SkybreakBeaconCloudDensity(")) {
+                || !source.contains(VOLUMETRIC_SAMPLE)) {
+            if (!loggedMismatch) {
+                loggedMismatch = true;
+                LOGGER.warn("Found a volumetric cloud shader, but its source did not match the BSL 10.1.8 patch anchors. No cloud source was changed.");
+            }
             return source;
         }
 
@@ -66,6 +80,10 @@ public final class BeaconSkybreakShaderPatch {
                 java.util.regex.Matcher.quoteReplacement(
                         VOLUMETRIC_SAMPLE + "\n\t\tnoise *= SkybreakBeaconCloudDensity(samplePos, cameraPos);"));
 
+        if (!loggedApplied) {
+            loggedApplied = true;
+            LOGGER.info("Applied the BSL cloud cutout patch to Iris shader source.");
+        }
         return patched;
     }
 }
