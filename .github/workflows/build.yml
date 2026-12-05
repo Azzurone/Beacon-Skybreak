@@ -2,7 +2,7 @@ name: Build Beacon Skybreak
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, shader-integration ]
   pull_request:
     branches: [ main ]
   workflow_dispatch:
@@ -27,33 +27,6 @@ jobs:
           gradle-version: '9.6.0'
       - name: Build mod
         run: gradle build --no-daemon
-      - name: Dump Minecraft 26.3 CloudRenderer bytecode
-        shell: bash
-        run: |
-          set -euo pipefail
-          : > cloudrenderer-bytecode.txt
-          found=0
-          while IFS= read -r -d '' jarfile; do
-            if jar tf "$jarfile" 2>/dev/null | grep -qx 'net/minecraft/client/renderer/CloudRenderer.class'; then
-              echo "===== JAR: $jarfile =====" >> cloudrenderer-bytecode.txt
-              javap -classpath "$jarfile" -c -p -l net.minecraft.client.renderer.CloudRenderer >> cloudrenderer-bytecode.txt
-              echo "===== RELATIVE CAMERA ENUM =====" >> cloudrenderer-bytecode.txt
-              javap -classpath "$jarfile" -c -p 'net.minecraft.client.renderer.CloudRenderer$RelativeCameraPos' >> cloudrenderer-bytecode.txt
-              found=1
-              break
-            fi
-          done < <(find "$HOME/.gradle/caches/fabric-loom" -type f -name '*.jar' -print0)
-          if [ "$found" -ne 1 ]; then
-            echo "Named CloudRenderer class not found in Fabric Loom cache." > cloudrenderer-bytecode.txt
-            find "$HOME/.gradle/caches/fabric-loom" -type f -name '*.jar' | head -80 >> cloudrenderer-bytecode.txt
-            exit 1
-          fi
-      - name: Upload CloudRenderer bytecode
-        uses: actions/upload-artifact@v4
-        with:
-          name: cloudrenderer-bytecode
-          path: cloudrenderer-bytecode.txt
-          if-no-files-found: error
       - name: Upload mod JARs
         uses: actions/upload-artifact@v4
         with:
