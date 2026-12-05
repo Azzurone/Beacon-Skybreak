@@ -3,9 +3,9 @@ package dev.azzurone.beaconskybreak;
 /**
  * Runtime source patch for the BSL 10 cloud library.
  *
- * Iris supplies the fully-expanded shader source to its ProgramSet. This patch
+ * Iris supplies fully-expanded shader source to its ProgramSet. This patch
  * changes only BSL programs that contain the known cloud-rendering functions;
- * other shader packs and unrelated BSL programs are returned untouched.
+ * other shader packs and unrelated programs are returned untouched.
  */
 public final class BeaconSkybreakShaderPatch {
     private static final String UNIFORMS_AND_MASK = """
@@ -33,6 +33,7 @@ public final class BeaconSkybreakShaderPatch {
             }
             """;
 
+    private static final String CLOUD_LIBRARY_ANCHOR = "float CloudSampleBasePerlin(";
     private static final String SKYBOX_SAMPLE =
             "float noise = CloudSample(cloudCoord, wind, currentStep, sunCoverage, dither);";
     private static final String VOLUMETRIC_SAMPLE =
@@ -42,6 +43,7 @@ public final class BeaconSkybreakShaderPatch {
 
     public static String patch(String source) {
         if (source == null
+                || !source.contains(CLOUD_LIBRARY_ANCHOR)
                 || !source.contains("vec4 DrawCloudVolumetric(")
                 || !source.contains("vec4 DrawCloudSkybox(")
                 || !source.contains(SKYBOX_SAMPLE)
@@ -50,11 +52,8 @@ public final class BeaconSkybreakShaderPatch {
             return source;
         }
 
-        int overworld = source.indexOf("#ifdef OVERWORLD");
-        if (overworld < 0) return source;
-
-        int insertion = overworld + "#ifdef OVERWORLD".length();
-        String patched = source.substring(0, insertion) + "\n\n" + UNIFORMS_AND_MASK
+        int insertion = source.indexOf(CLOUD_LIBRARY_ANCHOR);
+        String patched = source.substring(0, insertion) + UNIFORMS_AND_MASK + "\n\n"
                 + source.substring(insertion);
 
         patched = patched.replaceFirst(
@@ -67,7 +66,6 @@ public final class BeaconSkybreakShaderPatch {
                 java.util.regex.Matcher.quoteReplacement(
                         VOLUMETRIC_SAMPLE + "\n\t\tnoise *= SkybreakBeaconCloudDensity(samplePos, cameraPos);"));
 
-        if (patched.equals(source)) return source;
         return patched;
     }
 }
