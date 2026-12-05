@@ -34,7 +34,7 @@ public final class BeaconSkybreakData {
         if (worldChanged || ticksUntilScan-- <= 0) {
             lastLevel = client.level;
             ticksUntilScan = SCAN_INTERVAL_TICKS;
-            int viewBlocks = Math.max(8, client.options.renderDistance().get() * 16);
+            int viewBlocks = Math.max(8, client.options.renderDistance().get() * 16 + 192);
             BlockPos playerPos = client.player.blockPosition();
             activeBeacons = BeaconScanner.findActiveBeacons(client.level, playerPos, viewBlocks);
         }
